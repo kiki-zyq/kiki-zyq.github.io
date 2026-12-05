@@ -40,7 +40,11 @@ jobs:
 
   scholar:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -50,12 +54,12 @@ jobs:
       - run: python -m pip install -r scripts/requirements-scholar.txt
       - name: Test Google Scholar from GitHub Actions
         shell: bash
-        run: python scripts/update_scholar.py 2>&1 | tee /tmp/scholar-check.log
+        run: python scripts/update_scholar.py --attempts 1 2>&1 | tee scholar-check.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scholar-check
+          name: scholar-check-${{ matrix.os }}
           path: |
-            /tmp/scholar-check.log
+            scholar-check.log
             _data/scholar.json
           retention-days: 7

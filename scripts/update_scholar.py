@@ -121,6 +121,7 @@ def refresh(root=ROOT, attempts=3, retry_delay=20):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker")
+    parser.add_argument("--attempts", type=int, choices=range(1, 4), default=3)
     args = parser.parse_args()
     if args.worker:
         logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -130,7 +131,7 @@ def main():
         except Exception as error:
             print(f"{type(error).__name__}: {error}", file=sys.stderr)
             return 1
-    return refresh()
+    return refresh(attempts=args.attempts)
 
 
 if __name__ == "__main__":
