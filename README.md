@@ -15,6 +15,21 @@
 
 See more info at https://academicpages.github.io/
 
+## Google Scholar citations
+
+The **Update citations and deploy site** workflow refreshes Google Scholar data daily at 00:23 UTC (08:23 China Standard Time), on pushes to `master`, or via **Actions → Run workflow**. GitHub may delay scheduled runs.
+
+The author profile comes from `author.googlescholar` in `_config.yml`. Set each paper's `stats.scholar_id` in `_data/publications.yml` to its full Scholar publication ID (`author_id:publication_id`). Counts are saved in `_data/scholar.json` and rendered when the site is built. Hover over a citation count to see its last successful refresh time.
+
+A failed or incomplete response leaves the previous snapshot intact. The site still deploys with that snapshot, and the workflow reports the refresh failure. Each run keeps its log and snapshot as an artifact for 30 days. A public repository's schedule may be disabled after 60 days without repository activity.
+
+To refresh locally:
+
+```bash
+python -m pip install -r scripts/requirements-scholar.txt
+python scripts/update_scholar.py
+```
+
 ## Running locally
 
 When you are initially working on your website, it is very useful to be able to preview the changes locally before pushing them to GitHub. To work locally you will need to:

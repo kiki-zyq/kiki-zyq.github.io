@@ -84,16 +84,4 @@
       });
   });
 
-  root.querySelectorAll(".publication-stat[data-arxiv]").forEach((element) => {
-    fetch(
-      `https://api.semanticscholar.org/graph/v1/paper/arXiv:${element.dataset.arxiv}?fields=citationCount`
-    )
-      .then((response) => response.json())
-      .then((data) => {
-        element.textContent = `📖 Citations: ${data.citationCount ?? 0}`;
-      })
-      .catch(() => {
-        element.textContent = "📖 Citations: N/A";
-      });
-  });
 })();

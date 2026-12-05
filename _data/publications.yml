@@ -50,7 +50,7 @@ papers:
         style: published
 
     stats:
-      citations: 0
+      scholar_id: "h3QTqt8AAAAJ:YsMSGLbcyi4C"
       
   - id: rs-opsd
     title: "RS-OPSD: Reliable Privileged On-Policy-Self-Distillation for Ultra-High-Resolution Remote Sensing VQA"
@@ -90,7 +90,7 @@ papers:
         url: "https://huggingface.co/datasets/ronniejiangC/GeoEvidence-6K"
         style: huggingface
     stats:
-      citations: 1
+      scholar_id: "h3QTqt8AAAAJ:zYLM7Y9cAGgC"
       
   - id: zoomsearch
     title: "Look Where It Matters: Training-Free Ultra-HR Remote Sensing VQA via Adaptive Zoom Search"
@@ -125,7 +125,7 @@ papers:
         url: "https://kiki-zyq.github.io/Zoom-Search/"
         style: project
     stats:
-      citations: 19
+      scholar_id: "h3QTqt8AAAAJ:Y0pCki6q_DkC"
       github_repo: "kiki-zyq/ZoomSearch"
 
   - id: grasp
@@ -163,6 +163,6 @@ papers:
         url: "https://www.sciencedirect.com/science/article/abs/pii/S0924271626004934"
         style: published
     stats:
-      citations: 9
+      scholar_id: "h3QTqt8AAAAJ:qjMakFHDy7sC"
 
  

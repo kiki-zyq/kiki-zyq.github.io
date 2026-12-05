@@ -18,10 +18,9 @@
       {% unless include.compact %}
         {% if paper.stats %}
           <span class="publication-stats">
-             {% if paper.stats.citations %}
-               <span class="publication-stat">📖 Citations: {{ paper.stats.citations }}</span>
-             {% elsif paper.stats.arxiv_id %}
-               <span class="publication-stat" data-arxiv="{{ paper.stats.arxiv_id }}">📖 Citations: --</span>
+             {% if paper.stats.scholar_id %}
+               {% assign scholar_paper = site.data.scholar.publications[paper.stats.scholar_id] %}
+               <span class="publication-stat" data-scholar-id="{{ paper.stats.scholar_id | escape }}" title="Google Scholar{% if scholar_paper %} · Updated {{ site.data.scholar.updated_at | date: '%Y-%m-%d %H:%M UTC' }}{% endif %}">📖 Citations: {% if scholar_paper %}{{ scholar_paper.citations }}{% else %}--{% endif %}</span>
              {% endif %}
              {% if paper.stats.github_repo %}
                <span class="publication-stat" data-repo="{{ paper.stats.github_repo }}">⭐ Stars: --</span>
