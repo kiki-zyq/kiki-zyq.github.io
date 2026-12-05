@@ -1,6 +1,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
 import subprocess
 import sys
@@ -82,7 +83,10 @@ def fetch_in_process(author_id):
             capture_output=True, text=True, encoding="utf-8", timeout=60,
         )
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError("Scholar request exceeded the 60-second deadline") from error
+        details = error.stderr or ""
+        if isinstance(details, bytes):
+            details = details.decode("utf-8", errors="replace")
+        raise RuntimeError("Scholar request exceeded the 60-second deadline\n" + details[-2000:]) from error
     if process.returncode:
         raise RuntimeError(process.stderr.strip() or "Scholar worker failed")
     return json.loads(process.stdout)
@@ -119,6 +123,7 @@ def main():
     parser.add_argument("--worker")
     args = parser.parse_args()
     if args.worker:
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
         try:
             print(json.dumps(fetch_author(args.worker), ensure_ascii=False))
             return 0
