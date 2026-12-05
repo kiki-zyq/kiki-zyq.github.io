@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  refresh:
+    runs-on: windows-latest
     timeout-minutes: 15
     permissions:
       contents: write
@@ -41,7 +41,7 @@ jobs:
         id: scholar
         continue-on-error: true
         shell: bash
-        run: python scripts/update_scholar.py 2>&1 | tee /tmp/scholar-refresh.log
+        run: python scripts/update_scholar.py 2>&1 | tee scholar-refresh.log
 
       - name: Save successful citation snapshot
         if: steps.scholar.outcome == 'success'
@@ -62,12 +62,13 @@ jobs:
         with:
           name: scholar-${{ github.run_id }}
           path: |
-            /tmp/scholar-refresh.log
+            scholar-refresh.log
             _data/scholar.json
           retention-days: 30
 
       - name: Summarize citation refresh
         if: always()
+        shell: bash
         env:
           SCHOLAR_STATUS: ${{ steps.scholar.outcome }}
         run: |
@@ -75,6 +76,16 @@ jobs:
           if [ "$SCHOLAR_STATUS" != "success" ]; then
             echo "Using the last successful citation snapshot. See the scholar artifact for details." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  build:
+    needs: refresh
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
 
       - name: Build with GitHub Pages
         uses: actions/jekyll-build-pages@v1
@@ -85,7 +96,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
 
   deploy:
-    needs: build
+    needs: [refresh, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -100,7 +112,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Report failed citation refresh
-        if: needs.build.outputs.scholar-status != 'success'
+        if: needs.refresh.outputs.scholar-status != 'success' || needs.refresh.result != 'success'
         run: |
           echo "::error::The site was deployed with the last successful citation snapshot. Google Scholar refresh failed; check the build log."
           exit 1
