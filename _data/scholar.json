@@ -1,14 +1,18 @@
 {
   "scholar_id": "h3QTqt8AAAAJ",
   "name": "Yunqi Zhou",
-  "updated_at": "2026-12-05T16:43:59+00:00",
-  "total_citations": 33,
+  "updated_at": "2026-12-08T14:22:09+00:00",
+  "total_citations": 35,
   "h_index": 3,
   "i10_index": 1,
   "publications": {
+    "h3QTqt8AAAAJ:LkGwnXOMwfcC": {
+      "title": "RSPrune: Removal-Sensitivity-Guided Visual Token Pruning for Ultra-High-Resolution Remote Sensing MLLMs",
+      "citations": 0
+    },
     "h3QTqt8AAAAJ:Y0pCki6q_DkC": {
       "title": "Look where it matters: Training-free ultra-hr remote sensing vqa via adaptive zoom search",
-      "citations": 20
+      "citations": 21
     },
     "h3QTqt8AAAAJ:YsMSGLbcyi4C": {
       "title": "Routing by Contract: Evidence-Gated Skill Selection for Language Agents",
@@ -20,7 +24,7 @@
     },
     "h3QTqt8AAAAJ:zYLM7Y9cAGgC": {
       "title": "RS-OPSD: Reliable Privileged On-Policy-Self-Distillation for Ultra-High-Resolution Remote Sensing VQA",
-      "citations": 4
+      "citations": 5
     }
   }
 }

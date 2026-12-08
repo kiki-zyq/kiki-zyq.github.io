@@ -1,14 +1,15 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import logging
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import time
-from urllib.parse import parse_qs, urlparse
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.request import Request, urlopen
 
+from bs4 import BeautifulSoup
 import yaml
 
 
@@ -61,35 +62,51 @@ def normalize_author(author, author_id, required_ids):
     }
 
 
+def parse_count(text, allow_empty=False):
+    text = text.strip().replace(",", "")
+    if not text and allow_empty:
+        return 0
+    if not text.isascii() or not text.isdecimal():
+        raise ValueError(f"Unexpected Scholar count: {text!r}")
+    return int(text)
+
+
+def parse_profile(document, author_id):
+    soup = BeautifulSoup(document, "html.parser")
+    name = soup.select_one("#gsc_prf_in")
+    rows = soup.select("tr.gsc_a_tr")
+    indices = soup.select("#gsc_rsb_st td.gsc_rsb_std")
+    if name is None or not rows or len(indices) != 6:
+        raise ValueError("Incomplete Scholar profile (possibly a blocked request)")
+    papers = []
+    for row in rows:
+        title = row.select_one("a.gsc_a_at")
+        count = row.select_one("a.gsc_a_ac")
+        if title is None or count is None:
+            raise ValueError("Missing Scholar title or citation field")
+        key = parse_qs(urlparse(title.get("href", "")).query).get("citation_for_view", [""])[0]
+        if not key.startswith(author_id + ":"):
+            raise ValueError("Scholar returned a different author's publication")
+        papers.append({
+            "author_pub_id": key,
+            "bib": {"title": title.get_text(strip=True)},
+            "num_citations": parse_count(count.get_text(strip=True), allow_empty=True),
+        })
+    return {
+        "scholar_id": author_id,
+        "name": name.get_text(strip=True),
+        "citedby": parse_count(indices[0].get_text(strip=True)),
+        "hindex": parse_count(indices[2].get_text(strip=True)),
+        "i10index": parse_count(indices[4].get_text(strip=True)),
+        "publications": papers,
+    }
+
+
 def fetch_author(author_id):
-    from scholarly import ProxyGenerator, scholarly
-
-    def stop_at_captcha(*args, **kwargs):
-        raise RuntimeError("CAPTCHA encountered; unattended refresh cannot continue")
-
-    # Never launch an interactive browser in a scheduled job.
-    ProxyGenerator._get_webdriver = stop_at_captcha
-    scholarly.set_timeout(15)
-    scholarly.set_retries(1)
-    author = scholarly.search_author_id(author_id)
-    scholarly.fill(author, sections=["basics", "indices", "counts", "publications"])
-    return author
-
-
-def fetch_in_process(author_id):
-    try:
-        process = subprocess.run(
-            [sys.executable, "-X", "utf8", str(Path(__file__).resolve()), "--worker", author_id],
-            capture_output=True, text=True, encoding="utf-8", timeout=60,
-        )
-    except subprocess.TimeoutExpired as error:
-        details = error.stderr or ""
-        if isinstance(details, bytes):
-            details = details.decode("utf-8", errors="replace")
-        raise RuntimeError("Scholar request exceeded the 60-second deadline\n" + details[-2000:]) from error
-    if process.returncode:
-        raise RuntimeError(process.stderr.strip() or "Scholar worker failed")
-    return json.loads(process.stdout)
+    url = "https://scholar.google.com/citations?" + urlencode({"user": author_id, "hl": "en", "pagesize": 100})
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; AcademicHomepage/1.0)"})
+    with urlopen(request, timeout=25) as response:
+        return parse_profile(response.read().decode("utf-8"), author_id)
 
 
 def refresh(root=ROOT, attempts=3, retry_delay=20):
@@ -97,14 +114,16 @@ def refresh(root=ROOT, attempts=3, retry_delay=20):
     destination = root / "_data/scholar.json"
     for attempt in range(1, attempts + 1):
         try:
-            payload = normalize_author(fetch_in_process(author_id), author_id, required_ids)
+            payload = normalize_author(fetch_author(author_id), author_id, required_ids)
         except Exception as error:
             print(f"Attempt {attempt}/{attempts}: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+            if isinstance(error, HTTPError) and 400 <= error.code < 500:
+                print("Access denied or rate-limited; waiting for the next scheduled run.", file=sys.stderr)
+                break
             if attempt < attempts:
                 time.sleep(retry_delay)
                 continue
-            print("Refresh failed. The previous citation data has been preserved.", file=sys.stderr)
-            return 1
+            break
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent, suffix=".tmp", delete=False) as output:
             json.dump(payload, output, ensure_ascii=False, indent=2)
             output.write("\n")
@@ -115,22 +134,14 @@ def refresh(root=ROOT, attempts=3, retry_delay=20):
             temporary.unlink(missing_ok=True)
         print(f"Updated {len(payload['publications'])} publications; total citations: {payload['total_citations']}.")
         return 0
+    print("Refresh failed. The previous citation data and timestamp have been preserved.", file=sys.stderr)
     return 1
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--worker")
     parser.add_argument("--attempts", type=int, choices=range(1, 4), default=3)
     args = parser.parse_args()
-    if args.worker:
-        logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-        try:
-            print(json.dumps(fetch_author(args.worker), ensure_ascii=False))
-            return 0
-        except Exception as error:
-            print(f"{type(error).__name__}: {error}", file=sys.stderr)
-            return 1
     return refresh(attempts=args.attempts)
 
 

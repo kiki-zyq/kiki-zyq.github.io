@@ -17,13 +17,13 @@ See more info at https://academicpages.github.io/
 
 ## Google Scholar citations
 
-The **Update citations and deploy site** workflow refreshes Google Scholar data daily at 00:23 UTC (08:23 China Standard Time), on pushes to `master`, or via **Actions → Run workflow**. GitHub may delay scheduled runs.
+The **Update citations and deploy site** workflow attempts to refresh Google Scholar data every six hours, on pushes to `master`, or via **Actions → Run workflow**. GitHub may delay scheduled runs.
 
-Citation retrieval runs on a Windows runner; Jekyll builds and deploys on Ubuntu. The initial Ubuntu retrieval check received HTTP 403 from Scholar, while the Windows check succeeded.
+Citation retrieval uses one HTTP request to the public author profile and parses its article rows on an Ubuntu runner. Google Scholar can still reject cloud requests with HTTP 403; successful website deployment does not imply that citation data was refreshed.
 
 The author profile comes from `author.googlescholar` in `_config.yml`. Set each paper's `stats.scholar_id` in `_data/publications.yml` to its full Scholar publication ID (`author_id:publication_id`). Counts are saved in `_data/scholar.json` and rendered when the site is built. Hover over a citation count to see its last successful refresh time.
 
-A failed or incomplete response leaves the previous snapshot intact. The site still deploys with that snapshot, and the workflow reports the refresh failure. Each run keeps its log and snapshot as an artifact for 30 days. A public repository's schedule may be disabled after 60 days without repository activity.
+A failed or incomplete response leaves the previous counts and success timestamp intact. Access-denied responses stop immediately; transient failures have bounded retries. The workflow records a warning and the last successful data time, then deploys the site with the retained snapshot. Only a successful refresh commits new citation data. Citation refresh failure does not mark the Pages deployment as failed. Each run keeps its log and snapshot as an artifact for 30 days. A public repository's schedule may be disabled after 60 days without repository activity.
 
 To refresh locally:
 
